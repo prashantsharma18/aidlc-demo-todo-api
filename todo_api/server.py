@@ -5,7 +5,8 @@ Built so far: ``GET /items``, ``POST /items``, ``PATCH /items/<id>`` (set the do
 ``storage_unreadable``/``storage_unwritable`` with the file unchanged), ``POST /items/clear-done`` (delete every
 item done in the file at that moment, in one save that keeps ``next_id``; any body is ignored; answers ``200
 {"items": [...kept]}``) and the preflights ``OPTIONS /items``, ``OPTIONS /items/<id>`` (also allows DELETE) and
-``OPTIONS /items/clear-done`` (allows POST). ``GET /items.txt`` gives the whole list as UTF-8 plain text, one
+``OPTIONS /items/clear-done`` (allows POST). ``GET /items/count`` answers ``200 {"left": n, "done": n}``, counted from the saved list (500
+``storage_unreadable`` as ``GET /items``). ``GET /items.txt`` gives the whole list as UTF-8 plain text, one
 ``[ ] title`` or ``[x] title`` line per item. Every other path and method answers 404 ``not_found``.
 Every response is JSON in UTF-8, except that text and the empty 204s of the preflight and the delete, and carries the
 contract's cross-origin headers, including errors and unexpected failures.
@@ -35,6 +36,8 @@ _ITEM_PATH = re.compile(r"/items/[0-9]{1,18}")
 
 _CLEAR_DONE_PATH = "/items/clear-done"
 
+_COUNT_PATH = "/items/count"
+
 
 _LINE_BREAK = re.compile(r"\r\n|\r|\n")
 
@@ -59,6 +62,8 @@ class Handler(BaseHTTPRequestHandler):
             path = urlsplit(self.path).path
             if self.command == "GET" and path == "/items":
                 self._list_items()
+            elif self.command == "GET" and path == _COUNT_PATH:
+                self._count()
             elif self.command == "GET" and path == "/items.txt":
                 self._list_text()
             elif self.command == "POST" and path == "/items":
@@ -88,6 +93,15 @@ class Handler(BaseHTTPRequestHandler):
             self._send_error(500, "storage_unreadable", str(exc))
             return
         self._send_json(200, {"items": items})
+
+    def _count(self):
+        try:
+            items = storage.read_items(self.server.data_file)
+        except storage.StorageUnreadable as exc:
+            self._send_error(500, "storage_unreadable", str(exc))
+            return
+        done = sum(1 for item in items if item["done"] is True)
+        self._send_json(200, {"left": len(items) - done, "done": done})
 
     def _list_text(self):
         # The whole list as plain text: "[ ] title" or "[x] title", one LF-ended line per item. A line break in
