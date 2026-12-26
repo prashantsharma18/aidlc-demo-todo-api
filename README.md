@@ -18,6 +18,11 @@ browser preflight is `OPTIONS /items/<id>`), `DELETE /items/<id>` (delete an ite
 `POST /items/clear-done` (delete every done item at once, below). An id that is not
 digits only, or that no item has, is `not_found`.
 
+`GET /items/count` answers `200 {"left": n, "done": n}`: how many items are not done and how many are done,
+counted from the saved list at that moment. An empty list or no file is `{"left": 0, "done": 0}`. If the saved
+items cannot be read it answers `500 storage_unreadable` as `GET /items` does and leaves the file as it is. It
+carries the cross-origin headers like every answer; a plain `GET` needs no preflight.
+
 `GET /items.txt` gives the whole list as plain text (`text/plain; charset=utf-8`), so it opens in a browser
 without the page. One line per item, in list order, each ending in a line feed: `[ ] Buy milk` for an item that is
 not done, `[x] Call mum` for a done one. Each line break in a title (LF, CR or CR LF) is one space in the text; the
