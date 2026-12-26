@@ -101,7 +101,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send_error(500, "storage_unreadable", str(exc))
             return
         done = sum(1 for item in items if item["done"] is True)
-        self._send_json(200, {"left": len(items) - done, "done": done}, {"Cache-Control": "max-age=60"})
+        self._send_json(200, {"left": len(items) - done, "done": done})
 
     def _list_text(self):
         # The whole list as plain text: "[ ] title" or "[x] title", one LF-ended line per item. A line break in
@@ -307,13 +307,11 @@ class Handler(BaseHTTPRequestHandler):
     def _send_error(self, status, code, message):
         self._send_json(status, {"error": {"code": code, "message": message}})
 
-    def _send_json(self, status, body, extra_headers=None):
+    def _send_json(self, status, body):
         payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
-        for name, value in (extra_headers or {}).items():
-            self.send_header(name, value)
         self._send_cors_headers()
         self.end_headers()
         if self.command != "HEAD":

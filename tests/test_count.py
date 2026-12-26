@@ -26,6 +26,15 @@ class Count(base.ServerTestCase):
         _, raw = self.request("GET", COUNT)
         self.assertEqual(json.loads(raw), {"left": 1, "done": 2})
 
+    def test_e01_req_06_answer_gives_no_permission_to_reuse_it(self):
+        # A browser that may keep the count shows an old number after a tick (story 1.3, REQ-01).
+        self.write_file(base.THREE_ITEMS)
+        response, _ = self.request("GET", COUNT)
+        self.assertEqual(response.status, 200)
+        self.assertNotIn("max-age", (response.getheader("Cache-Control") or "").lower())
+        self.assertNotIn("immutable", (response.getheader("Cache-Control") or "").lower())
+        self.assertIsNone(response.getheader("Expires"))
+
     def test_e01_req_05_empty_list(self):
         self.write_file(b'{"items": []}')
         response, raw = self.request("GET", COUNT)
